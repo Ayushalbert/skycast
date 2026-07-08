@@ -15,4 +15,4 @@ if __name__ == "__main__":
     print("📝  Make sure your .env file has OPENWEATHER_API_KEY set")
     print("     (See .env.example for reference)")
     print("-" * 50)
-    app.run(debug=app.config["DEBUG"], host="0.0.0.0", port=5000)
+    app.run(debug=app.config["DEBUG"], host="0.0.0.0", port=7777)

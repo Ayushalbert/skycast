@@ -3,12 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="SkyCast — Real-time weather analytics dashboard. Get live temperature, wind speed, humidity, UV index and 5-day forecast for any city worldwide." />
+  <meta name="description" content="SkyCast — Real-time weather analytics dashboard with live maps, precipitation charts, wind speed, UV index and 5-day forecast for any city worldwide." />
   <title>SkyCast — Weather Analytics</title>
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet.js (interactive map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js (precipitation chart) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
   <!-- Our stylesheet -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
@@ -16,9 +23,7 @@
 
 <body class="weather-default" id="body">
 
-  <!-- ─────────────────────────────────────────────────────────────────────
-       HEADER / NAVBAR
-  ───────────────────────────────────────────────────────────────────────── -->
+  <!-- ── NAVBAR ─────────────────────────────────────────────────────────── -->
   <header class="navbar">
     <div class="navbar-brand">
       <span class="brand-icon">🌤️</span>
@@ -27,13 +32,16 @@
     <div class="navbar-tagline">Real-time Weather Analytics</div>
   </header>
 
-  <!-- ─────────────────────────────────────────────────────────────────────
-       HERO — SEARCH BAR
-  ───────────────────────────────────────────────────────────────────────── -->
+  <!-- ── HERO / SEARCH ──────────────────────────────────────────────────── -->
   <section class="hero" id="hero">
+    <!-- Ambient orbs for visual richness -->
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+
     <div class="hero-content">
-      <h1 class="hero-title">What's the weather like?</h1>
-      <p class="hero-subtitle">Search any city in the world for live weather metrics</p>
+      <h1 class="hero-title">Real-time Weather Analytics</h1>
+      <p class="hero-subtitle">Live maps, precipitation forecasts &amp; atmospheric metrics for any city in the world</p>
 
       <form class="search-form" id="searchForm" autocomplete="off">
         <div class="search-wrapper">
@@ -42,7 +50,7 @@
             type="text"
             id="cityInput"
             class="search-input"
-            placeholder="e.g. Delhi, London, Tokyo..."
+            placeholder="Search any city — Delhi, Tokyo, Paris..."
             aria-label="City name"
             spellcheck="false"
           />
@@ -52,7 +60,6 @@
           </button>
         </div>
 
-        <!-- Quick city chips -->
         <div class="quick-cities">
           <span class="quick-label">Quick:</span>
           <button type="button" class="city-chip" data-city="Delhi">🇮🇳 Delhi</button>
@@ -60,134 +67,197 @@
           <button type="button" class="city-chip" data-city="London">🇬🇧 London</button>
           <button type="button" class="city-chip" data-city="New York">🗽 New York</button>
           <button type="button" class="city-chip" data-city="Tokyo">🇯🇵 Tokyo</button>
+          <button type="button" class="city-chip" data-city="Dubai">🇦🇪 Dubai</button>
         </div>
       </form>
     </div>
   </section>
 
-  <!-- ─────────────────────────────────────────────────────────────────────
-       ERROR BANNER (shown if API call fails)
-  ───────────────────────────────────────────────────────────────────────── -->
+  <!-- ── ERROR BANNER ───────────────────────────────────────────────────── -->
   <div class="error-banner hidden" id="errorBanner" role="alert">
     <span class="error-icon">⚠️</span>
     <span class="error-msg" id="errorMsg">Something went wrong.</span>
     <button class="error-close" id="errorClose" aria-label="Dismiss">✕</button>
   </div>
 
-  <!-- ─────────────────────────────────────────────────────────────────────
-       WEATHER DASHBOARD (hidden until a search is made)
-  ───────────────────────────────────────────────────────────────────────── -->
+  <!-- ── MAIN DASHBOARD ─────────────────────────────────────────────────── -->
   <main class="dashboard hidden" id="dashboard">
 
-    <!-- Current Weather Card -->
-    <section class="current-card glass-card" id="currentCard">
-      <div class="current-top">
-        <div class="current-location">
-          <h2 class="city-name" id="cityName">—</h2>
-          <p class="city-country" id="cityCountry">—</p>
-          <p class="current-datetime" id="currentDatetime">—</p>
+    <!-- Row 1: Current + Metrics -->
+    <div class="dashboard-row row-top">
+
+      <!-- Current Weather Card -->
+      <section class="current-card glass-card" id="currentCard">
+        <div class="current-top">
+          <div class="current-location">
+            <div class="location-pin">📍</div>
+            <h2 class="city-name" id="cityName">—</h2>
+            <p class="city-country" id="cityCountry">—</p>
+            <p class="current-datetime" id="currentDatetime">—</p>
+          </div>
+          <div class="current-icon-wrap">
+            <img class="current-weather-icon" id="currentIcon" src="" alt="weather icon" />
+            <p class="current-condition" id="currentCondition">—</p>
+          </div>
         </div>
-        <div class="current-icon-wrap">
-          <img class="current-weather-icon" id="currentIcon" src="" alt="weather icon" />
-          <p class="current-condition" id="currentCondition">—</p>
+
+        <div class="current-temp-row">
+          <span class="current-temp" id="currentTemp">—</span>
+          <span class="temp-unit">°C</span>
+          <div class="temp-range">
+            <span class="temp-high" id="tempHigh">↑ —</span>
+            <span class="temp-low" id="tempLow">↓ —</span>
+          </div>
         </div>
-      </div>
 
-      <div class="current-temp-row">
-        <span class="current-temp" id="currentTemp">—</span>
-        <span class="temp-unit">°C</span>
-        <div class="temp-range">
-          <span class="temp-high" id="tempHigh">↑ —</span>
-          <span class="temp-low" id="tempLow">↓ —</span>
+        <p class="feels-like-text" id="feelsLike">Feels like —°C</p>
+
+        <!-- Humidity progress bar -->
+        <div class="humidity-bar-wrap" id="humidityBarWrap">
+          <div class="humidity-bar-label">
+            <span>Humidity</span>
+            <span id="humidityBarVal">—%</span>
+          </div>
+          <div class="humidity-bar-track">
+            <div class="humidity-bar-fill" id="humidityBarFill" style="width:0%"></div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <p class="feels-like-text" id="feelsLike">Feels like —°C</p>
-    </section>
+      <!-- Metrics Grid (right side) -->
+      <section class="metrics-grid" id="metricsGrid">
 
-    <!-- Metrics Grid -->
-    <section class="metrics-grid" id="metricsGrid">
-
-      <div class="metric-card glass-card" id="metricWind">
-        <div class="metric-icon">💨</div>
-        <div class="metric-info">
-          <p class="metric-label">Wind Speed</p>
-          <p class="metric-value" id="windSpeed">— km/h</p>
-          <p class="metric-sub" id="windDir">—</p>
+        <div class="metric-card glass-card">
+          <div class="metric-icon-wrap wind-icon">💨</div>
+          <div class="metric-info">
+            <p class="metric-label">Wind Speed</p>
+            <p class="metric-value" id="windSpeed">—</p>
+            <p class="metric-sub" id="windDir">—</p>
+          </div>
         </div>
-      </div>
 
-      <div class="metric-card glass-card" id="metricHumidity">
-        <div class="metric-icon">💧</div>
-        <div class="metric-info">
-          <p class="metric-label">Humidity</p>
-          <p class="metric-value" id="humidity">— %</p>
-          <p class="metric-sub" id="humidityLevel">—</p>
+        <div class="metric-card glass-card">
+          <div class="metric-icon-wrap">☀️</div>
+          <div class="metric-info">
+            <p class="metric-label">UV Index</p>
+            <p class="metric-value" id="uvIndex">—</p>
+            <p class="metric-sub" id="uvLevel">—</p>
+          </div>
         </div>
-      </div>
 
-      <div class="metric-card glass-card" id="metricUV">
-        <div class="metric-icon">☀️</div>
-        <div class="metric-info">
-          <p class="metric-label">UV Index</p>
-          <p class="metric-value" id="uvIndex">—</p>
-          <p class="metric-sub" id="uvLevel">—</p>
+        <div class="metric-card glass-card">
+          <div class="metric-icon-wrap">🌡️</div>
+          <div class="metric-info">
+            <p class="metric-label">Pressure</p>
+            <p class="metric-value" id="pressure">—</p>
+            <p class="metric-sub" id="pressureLevel">—</p>
+          </div>
         </div>
-      </div>
 
-      <div class="metric-card glass-card" id="metricPressure">
-        <div class="metric-icon">🌡️</div>
-        <div class="metric-info">
-          <p class="metric-label">Pressure</p>
-          <p class="metric-value" id="pressure">— hPa</p>
-          <p class="metric-sub" id="pressureLevel">—</p>
+        <div class="metric-card glass-card">
+          <div class="metric-icon-wrap">👁️</div>
+          <div class="metric-info">
+            <p class="metric-label">Visibility</p>
+            <p class="metric-value" id="visibility">—</p>
+            <p class="metric-sub" id="visibilityLevel">—</p>
+          </div>
         </div>
-      </div>
 
-      <div class="metric-card glass-card" id="metricVisibility">
-        <div class="metric-icon">👁️</div>
-        <div class="metric-info">
-          <p class="metric-label">Visibility</p>
-          <p class="metric-value" id="visibility">— km</p>
-          <p class="metric-sub" id="visibilityLevel">—</p>
+        <div class="metric-card glass-card">
+          <div class="metric-icon-wrap">🌅</div>
+          <div class="metric-info">
+            <p class="metric-label">Sunrise</p>
+            <p class="metric-value" id="sunrise">—</p>
+            <p class="metric-sub" id="sunset">Sunset: —</p>
+          </div>
         </div>
-      </div>
 
-      <div class="metric-card glass-card" id="metricSunrise">
-        <div class="metric-icon">🌅</div>
-        <div class="metric-info">
-          <p class="metric-label">Sunrise / Sunset</p>
-          <p class="metric-value" id="sunrise">—</p>
-          <p class="metric-sub" id="sunset">Sunset: —</p>
+        <div class="metric-card glass-card">
+          <div class="metric-icon-wrap">💧</div>
+          <div class="metric-info">
+            <p class="metric-label">Humidity</p>
+            <p class="metric-value" id="humidity">—</p>
+            <p class="metric-sub" id="humidityLevel">—</p>
+          </div>
         </div>
-      </div>
 
-    </section>
+      </section>
+    </div>
 
-    <!-- 5-Day Forecast -->
+    <!-- Row 2: Map + Precipitation Chart -->
+    <div class="dashboard-row row-map">
+
+      <!-- Interactive Weather Map -->
+      <section class="map-section glass-card" id="mapSection">
+        <div class="section-header">
+          <h3 class="section-title">🗺️ Weather Map</h3>
+          <!-- Layer toggle buttons -->
+          <div class="map-layer-btns" id="mapLayerBtns">
+            <button class="layer-btn active" data-layer="precipitation_new">🌧 Rain</button>
+            <button class="layer-btn" data-layer="clouds_new">☁️ Clouds</button>
+            <button class="layer-btn" data-layer="temp_new">🌡 Temp</button>
+            <button class="layer-btn" data-layer="wind_new">💨 Wind</button>
+          </div>
+        </div>
+        <div class="map-container" id="weatherMap"></div>
+        <p class="map-credit">Overlay data © OpenWeatherMap · Map © OpenStreetMap</p>
+      </section>
+
+      <!-- Precipitation Probability Chart -->
+      <section class="precip-section glass-card" id="precipSection">
+        <div class="section-header">
+          <h3 class="section-title">🌧️ Precipitation Forecast</h3>
+          <span class="section-badge" id="precipBadge">Next 5 days</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="precipChart"></canvas>
+        </div>
+        <div class="precip-summary" id="precipSummary">
+          <div class="precip-stat">
+            <span class="precip-stat-label">Max Rain Chance</span>
+            <span class="precip-stat-val" id="maxRainChance">—</span>
+          </div>
+          <div class="precip-stat">
+            <span class="precip-stat-label">Rainy Days</span>
+            <span class="precip-stat-val" id="rainyDays">—</span>
+          </div>
+          <div class="precip-stat">
+            <span class="precip-stat-label">Driest Day</span>
+            <span class="precip-stat-val" id="driestDay">—</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Row 3: 5-Day Forecast -->
     <section class="forecast-section">
-      <h3 class="section-title">5-Day Forecast</h3>
-      <div class="forecast-grid" id="forecastGrid">
-        <!-- Forecast cards injected by JS -->
+      <div class="section-header">
+        <h3 class="section-title">📅 5-Day Forecast</h3>
       </div>
+      <div class="forecast-grid" id="forecastGrid"></div>
     </section>
 
-    <!-- Cache badge (shown in dev so you can see Redis working) -->
-    <div class="cache-badge" id="cacheBadge" title="Whether this response came from Redis cache or a fresh API call">
+    <!-- Cache badge -->
+    <div class="cache-badge" id="cacheBadge" title="Cache status">
       <span id="cacheBadgeIcon">🔴</span>
       <span id="cacheBadgeText">—</span>
     </div>
 
   </main>
 
-  <!-- ─────────────────────────────────────────────────────────────────────
-       FOOTER
-  ───────────────────────────────────────────────────────────────────────── -->
+  <!-- ── FOOTER ─────────────────────────────────────────────────────────── -->
   <footer class="footer">
-    <p>Built with ❤️ by <strong>Ayush Kumar</strong> · Powered by <a href="https://openweathermap.org" target="_blank" rel="noopener">OpenWeatherMap</a> + <a href="https://redis.io" target="_blank" rel="noopener">Redis</a></p>
+    <p>Built with ❤️ by <strong>Ayush Kumar</strong> · DTU IT '28 · Powered by
+      <a href="https://openweathermap.org" target="_blank" rel="noopener">OpenWeatherMap</a> +
+      <a href="https://redis.io" target="_blank" rel="noopener">Redis</a> +
+      <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>
+    </p>
   </footer>
 
-  <!-- Our JavaScript -->
+  <!-- Pass the API key to JS safely via a data attribute (not hardcoded) -->
+  <div id="appConfig" data-weather-api-key="{{ config.OPENWEATHER_API_KEY }}" style="display:none"></div>
+
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

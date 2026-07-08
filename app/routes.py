@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, jsonify, request, current_app
 from .weather_service import WeatherService, WeatherServiceError
 from .cache_service import CacheService
+from . import config as _config
 
 # Blueprint for all main routes — keeps things clean and modular
 main = Blueprint("main", __name__)
@@ -36,7 +37,9 @@ def index():
     Home page — just renders the shell.
     All weather data is fetched via JS + the /api/weather endpoint below.
     """
-    return render_template("index.html")
+    # Pass the OWM API key to the template so the Leaflet map overlay can use it.
+    # This is safe because the key is only used for map tile requests (not secret endpoints).
+    return render_template("index.html", config=current_app.config)
 
 
 # ── API Routes ───────────────────────────────────────────────────────────────

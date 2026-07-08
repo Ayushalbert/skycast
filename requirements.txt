@@ -1,0 +1,11 @@
+# Web framework
+flask>=3.0.0
+
+# HTTP requests (for OpenWeatherMap API calls)
+requests>=2.31.0
+
+# Redis client (for caching)
+redis>=5.0.0
+
+# Load environment variables from .env file
+python-dotenv>=1.0.0

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SkyCast — Real-time weather analytics dashboard. Get live temperature, wind speed, humidity, UV index and 5-day forecast for any city worldwide." />
+  <title>SkyCast — Weather Analytics</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Our stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body class="weather-default" id="body">
+
+  <!-- ─────────────────────────────────────────────────────────────────────
+       HEADER / NAVBAR
+  ───────────────────────────────────────────────────────────────────────── -->
+  <header class="navbar">
+    <div class="navbar-brand">
+      <span class="brand-icon">🌤️</span>
+      <span class="brand-name">SkyCast</span>
+    </div>
+    <div class="navbar-tagline">Real-time Weather Analytics</div>
+  </header>
+
+  <!-- ─────────────────────────────────────────────────────────────────────
+       HERO — SEARCH BAR
+  ───────────────────────────────────────────────────────────────────────── -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <h1 class="hero-title">What's the weather like?</h1>
+      <p class="hero-subtitle">Search any city in the world for live weather metrics</p>
+
+      <form class="search-form" id="searchForm" autocomplete="off">
+        <div class="search-wrapper">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="cityInput"
+            class="search-input"
+            placeholder="e.g. Delhi, London, Tokyo..."
+            aria-label="City name"
+            spellcheck="false"
+          />
+          <button type="submit" class="search-btn" id="searchBtn">
+            <span class="btn-text">Search</span>
+            <span class="btn-spinner hidden" id="btnSpinner">⏳</span>
+          </button>
+        </div>
+
+        <!-- Quick city chips -->
+        <div class="quick-cities">
+          <span class="quick-label">Quick:</span>
+          <button type="button" class="city-chip" data-city="Delhi">🇮🇳 Delhi</button>
+          <button type="button" class="city-chip" data-city="Mumbai">🌊 Mumbai</button>
+          <button type="button" class="city-chip" data-city="London">🇬🇧 London</button>
+          <button type="button" class="city-chip" data-city="New York">🗽 New York</button>
+          <button type="button" class="city-chip" data-city="Tokyo">🇯🇵 Tokyo</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────────────────────────────
+       ERROR BANNER (shown if API call fails)
+  ───────────────────────────────────────────────────────────────────────── -->
+  <div class="error-banner hidden" id="errorBanner" role="alert">
+    <span class="error-icon">⚠️</span>
+    <span class="error-msg" id="errorMsg">Something went wrong.</span>
+    <button class="error-close" id="errorClose" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- ─────────────────────────────────────────────────────────────────────
+       WEATHER DASHBOARD (hidden until a search is made)
+  ───────────────────────────────────────────────────────────────────────── -->
+  <main class="dashboard hidden" id="dashboard">
+
+    <!-- Current Weather Card -->
+    <section class="current-card glass-card" id="currentCard">
+      <div class="current-top">
+        <div class="current-location">
+          <h2 class="city-name" id="cityName">—</h2>
+          <p class="city-country" id="cityCountry">—</p>
+          <p class="current-datetime" id="currentDatetime">—</p>
+        </div>
+        <div class="current-icon-wrap">
+          <img class="current-weather-icon" id="currentIcon" src="" alt="weather icon" />
+          <p class="current-condition" id="currentCondition">—</p>
+        </div>
+      </div>
+
+      <div class="current-temp-row">
+        <span class="current-temp" id="currentTemp">—</span>
+        <span class="temp-unit">°C</span>
+        <div class="temp-range">
+          <span class="temp-high" id="tempHigh">↑ —</span>
+          <span class="temp-low" id="tempLow">↓ —</span>
+        </div>
+      </div>
+
+      <p class="feels-like-text" id="feelsLike">Feels like —°C</p>
+    </section>
+
+    <!-- Metrics Grid -->
+    <section class="metrics-grid" id="metricsGrid">
+
+      <div class="metric-card glass-card" id="metricWind">
+        <div class="metric-icon">💨</div>
+        <div class="metric-info">
+          <p class="metric-label">Wind Speed</p>
+          <p class="metric-value" id="windSpeed">— km/h</p>
+          <p class="metric-sub" id="windDir">—</p>
+        </div>
+      </div>
+
+      <div class="metric-card glass-card" id="metricHumidity">
+        <div class="metric-icon">💧</div>
+        <div class="metric-info">
+          <p class="metric-label">Humidity</p>
+          <p class="metric-value" id="humidity">— %</p>
+          <p class="metric-sub" id="humidityLevel">—</p>
+        </div>
+      </div>
+
+      <div class="metric-card glass-card" id="metricUV">
+        <div class="metric-icon">☀️</div>
+        <div class="metric-info">
+          <p class="metric-label">UV Index</p>
+          <p class="metric-value" id="uvIndex">—</p>
+          <p class="metric-sub" id="uvLevel">—</p>
+        </div>
+      </div>
+
+      <div class="metric-card glass-card" id="metricPressure">
+        <div class="metric-icon">🌡️</div>
+        <div class="metric-info">
+          <p class="metric-label">Pressure</p>
+          <p class="metric-value" id="pressure">— hPa</p>
+          <p class="metric-sub" id="pressureLevel">—</p>
+        </div>
+      </div>
+
+      <div class="metric-card glass-card" id="metricVisibility">
+        <div class="metric-icon">👁️</div>
+        <div class="metric-info">
+          <p class="metric-label">Visibility</p>
+          <p class="metric-value" id="visibility">— km</p>
+          <p class="metric-sub" id="visibilityLevel">—</p>
+        </div>
+      </div>
+
+      <div class="metric-card glass-card" id="metricSunrise">
+        <div class="metric-icon">🌅</div>
+        <div class="metric-info">
+          <p class="metric-label">Sunrise / Sunset</p>
+          <p class="metric-value" id="sunrise">—</p>
+          <p class="metric-sub" id="sunset">Sunset: —</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 5-Day Forecast -->
+    <section class="forecast-section">
+      <h3 class="section-title">5-Day Forecast</h3>
+      <div class="forecast-grid" id="forecastGrid">
+        <!-- Forecast cards injected by JS -->
+      </div>
+    </section>
+
+    <!-- Cache badge (shown in dev so you can see Redis working) -->
+    <div class="cache-badge" id="cacheBadge" title="Whether this response came from Redis cache or a fresh API call">
+      <span id="cacheBadgeIcon">🔴</span>
+      <span id="cacheBadgeText">—</span>
+    </div>
+
+  </main>
+
+  <!-- ─────────────────────────────────────────────────────────────────────
+       FOOTER
+  ───────────────────────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <p>Built with ❤️ by <strong>Ayush Kumar</strong> · Powered by <a href="https://openweathermap.org" target="_blank" rel="noopener">OpenWeatherMap</a> + <a href="https://redis.io" target="_blank" rel="noopener">Redis</a></p>
+  </footer>
+
+  <!-- Our JavaScript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
